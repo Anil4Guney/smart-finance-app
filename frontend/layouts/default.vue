@@ -114,6 +114,9 @@
               <p class="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">{{ user?.email || 'E-posta eklenmemiş' }}</p>
             </div>
             <div class="p-2">
+              <NuxtLink to="/flow" @click="isProfileOpen = false" class="lg:hidden flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-xl transition-colors">
+                <i class="pi pi-sitemap text-emerald-500"></i> Para Akışı
+              </NuxtLink>
               <NuxtLink to="/savings" @click="isProfileOpen = false" class="lg:hidden flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-xl transition-colors">
                 <i class="pi pi-chart-line text-emerald-500"></i> Birikim Hedefleri
               </NuxtLink>
@@ -209,12 +212,13 @@ const { notifications, unreadCount, dismissNotification, markAllAsRead } = useSu
 const navItems = [
   { to: '/', icon: 'pi-home', label: 'Panel', short: 'Panel' },
   { to: '/transactions', icon: 'pi-wallet', label: 'İşlemler', short: 'İşlemler' },
+  { to: '/flow', icon: 'pi-sitemap', label: 'Para Akışı', short: 'Akış' },
   { to: '/savings', icon: 'pi-chart-line', label: 'Birikim Hedefleri', short: 'Birikim' },
   { to: '/subscriptions', icon: 'pi-calendar-clock', label: 'Tekrarlayanlar', short: 'Tekrarlayan' },
   { to: '/advisor', icon: 'pi-sparkles', label: 'Yapay Zekâ Asistanı', short: 'Asistan' },
 ]
 const bottomLeft = [navItems[0], navItems[1]]
-const bottomRight = [navItems[3], navItems[4]]
+const bottomRight = [navItems[4], navItems[5]]
 
 const isProfileOpen = ref(false)
 const isNotifOpen = ref(false)

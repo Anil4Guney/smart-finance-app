@@ -21,6 +21,8 @@ class Transaction(models.Model):
     date = models.DateField()
     category = models.CharField(max_length=100)
     description = models.TextField(blank=True)
+    # Bank or card the money moved through (free text, optional)
+    bank = models.CharField(max_length=60, blank=True, default='')
     # Set when the transaction was created automatically by a recurring plan
     recurring = models.ForeignKey(
         'Subscription', null=True, blank=True, on_delete=models.SET_NULL,
@@ -80,6 +82,7 @@ class Subscription(models.Model):
         BILL = 'BILL', 'Bill'
         RENT = 'RENT', 'Rent'
         SALARY = 'SALARY', 'Salary'
+        EXTRA = 'EXTRA', 'Extra income'
         INSTALLMENT = 'INSTALLMENT', 'Installment'
         OTHER = 'OTHER', 'Other'
 
@@ -89,6 +92,7 @@ class Subscription(models.Model):
         Kind.BILL: 'Bills',
         Kind.RENT: 'Rent',
         Kind.SALARY: 'Salary',
+        Kind.EXTRA: 'Freelance',
         Kind.INSTALLMENT: 'Installments',
         Kind.OTHER: 'Other',
     }
@@ -103,6 +107,7 @@ class Subscription(models.Model):
     )
     kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.SUBSCRIPTION)
     category = models.CharField(max_length=100, blank=True)
+    bank = models.CharField(max_length=60, blank=True, default='')
     # Installment plans: number of monthly payments in total and how many are done.
     # The plan switches itself off after the last one.
     total_installments = models.PositiveSmallIntegerField(null=True, blank=True)

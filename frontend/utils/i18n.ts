@@ -19,6 +19,12 @@ const CATEGORY_LABELS: Record<string, string> = {
 // Order shown in category pickers
 export const CATEGORY_KEYS = ['Food', 'Rent', 'Bills', 'Transport', 'Entertainment', 'Salary', 'Freelance', 'Installments', 'Savings', 'Other']
 
+// Suggestions for the bank field (any name can be typed)
+export const BANKS = [
+  'Ziraat Bankası', 'İş Bankası', 'Garanti BBVA', 'Akbank', 'Yapı Kredi', 'Halkbank', 'VakıfBank',
+  'QNB', 'Denizbank', 'TEB', 'ING', 'Enpara', 'Papara', 'Fups', 'Nakit',
+]
+
 export const categoryLabel = (key: string): string => CATEGORY_LABELS[key] || key
 
 export const categoryChoices = (keys: string[] = CATEGORY_KEYS) =>

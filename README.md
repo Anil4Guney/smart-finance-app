@@ -12,6 +12,9 @@ Türkçe arayüz, telefona kurulabilir (PWA), yapay zekâ asistanı ve fiş okum
 - **Yapay zekâ asistanı:** kendi verilerine bakarak soruları cevaplar (Google Gemini)
 - **Fiş tarama:** fişin fotoğrafından tutar, tarih, kategori ve para birimi okunur
 - **Çoklu para birimi:** TL, USD, EUR, GBP, PLN; kurlar canlı alınır
+- **Para akışı grafiği:** gelir kaynaklarından kategori ya da bankaya giden harcamalara aylık akış diyagramı
+- **Banka / kart alanı:** işlem, taksit ve tekrarlayanlara banka yazılır; bankaya göre harcama ve taksit özeti
+- **Ek gelir:** maaşın yanında düzenli ek gelir (serbest iş, kira geliri...) eklenir
 - **Bütçe limitleri, birikim hedefleri, CSV dışa aktarma, hesabı silme**
 - **PWA:** ana ekrana eklenir, çevrimdışı açılır (yalnızca uygulama kabuğu; veriler cihazda saklanmaz)
 
@@ -82,7 +85,7 @@ Hepsi `backend/.env.example` dosyasında açıklanmıştır. Üretimde **şunlar
 
 `backend/tools/security_probe.py` canlı sunucuya benzer şekilde (yerelde) başlattığın arka yüze saldırgan gibi 72 deneme yapar
 (sahte token, başka kullanıcının verisi, CORS, enjeksiyon, büyük dosya, şifre tahmini...). Her yayından önce çalıştır; kullanımı dosyanın başında yazar.
-`cd backend && python manage.py test finance` ise 81 birim testini çalıştırır.
+`cd backend && python manage.py test finance` ise 84 birim testini çalıştırır.
 
 ## Güvenlik özeti
 

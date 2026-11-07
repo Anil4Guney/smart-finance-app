@@ -35,7 +35,7 @@
         </div>
         <div class="min-w-0 flex-1">
           <p class="font-semibold text-gray-900 dark:text-white truncate">{{ tx.title }}</p>
-          <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ categoryLabel(tx.category) }} · {{ formatDateTR(tx.date) }}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ categoryLabel(tx.category) }}{{ tx.bank ? ' · ' + tx.bank : '' }} · {{ formatDateTR(tx.date) }}</p>
           <p v-if="tx.description" class="text-xs text-gray-400 italic truncate">{{ tx.description }}</p>
         </div>
         <div class="text-right shrink-0">
@@ -228,6 +228,11 @@
         </div>
         
         <div>
+          <label for="bank" class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Banka / kart (isteğe bağlı)</label>
+          <BankInput input-id="bank" v-model="form.bank" />
+        </div>
+
+        <div>
           <label for="description" class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Açıklama (isteğe bağlı)</label>
           <Textarea id="description" v-model="form.description" class="w-full" rows="3" />
         </div>
@@ -325,6 +330,7 @@ const form = ref({
   category: '',
   customCategoryName: '',
   date: null as Date | null,
+  bank: '',
   description: '',
 })
 
@@ -358,6 +364,7 @@ const resetForm = () => {
     category: '',
     customCategoryName: '',
     date: null,
+    bank: '',
     description: '',
   }
   submitError.value = ''
@@ -381,6 +388,7 @@ const openEditModal = (tx: any) => {
     category: isDefaultCategory ? tx.category : 'Other',
     customCategoryName: isDefaultCategory ? '' : tx.category,
     date: fromApiDate(tx.date),
+    bank: tx.bank || '',
     description: tx.description || '',
   }
   
@@ -480,6 +488,7 @@ const handleSubmit = async () => {
       transaction_type: form.value.transaction_type,
       category: categoryToSend,
       date: toApiDate(form.value.date),
+      bank: form.value.bank.trim(),
       description: form.value.description || '',
     }
 

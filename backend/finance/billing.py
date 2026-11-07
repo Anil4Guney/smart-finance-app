@@ -64,6 +64,7 @@ def bill_due_subscriptions(user=None, today: date | None = None) -> int:
                         amount=sub.payment_amount(number),
                         transaction_type=sub.transaction_type,
                         category=sub.effective_category,
+                        bank=sub.bank,
                         date=sub.due_date,
                         description=f"Otomatik {'gelir' if is_income else 'ödeme'}: {sub.name}",
                     )

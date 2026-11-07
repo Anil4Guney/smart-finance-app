@@ -85,6 +85,9 @@
                   :class="sub.transactionType === 'EXPENSE' && getDaysLeft(sub.dueDate) <= 1 ? 'bg-rose-100 text-rose-600 dark:bg-rose-900/30' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'">
                   <i class="pi pi-clock text-[10px]"></i> {{ getRelativeDateString(sub.dueDate) }}
                 </span>
+                <span v-if="sub.bank" class="px-2 py-0.5 rounded-md text-xs font-bold bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300">
+                  <i class="pi pi-building-columns text-[10px]"></i> {{ sub.bank }}
+                </span>
                 <span v-if="!sub.autoPay" class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">Elle</span>
               </div>
             </div>
@@ -172,6 +175,13 @@
           <p v-if="form.kind === 'INSTALLMENT' && !editingId" class="text-xs text-gray-500 dark:text-gray-400">
             Bugünden önceki taksitler ödenmiş sayılır.
           </p>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="rec-bank" class="font-bold text-gray-700 dark:text-gray-300">
+            {{ form.transactionType === 'INCOME' ? 'Hangi hesaba yatıyor?' : 'Banka / kart' }} <span class="font-normal text-gray-400">(isteğe bağlı)</span>
+          </label>
+          <BankInput input-id="rec-bank" v-model="form.bank" />
         </div>
 
         <div class="flex flex-col gap-2">
@@ -282,6 +292,7 @@ const emptyForm = () => ({
   totalInstallments: 6 as number | null,
   dueDate: null as Date | null,
   category: '' as string | null,
+  bank: '',
   autoPay: true,
 })
 const form = ref(emptyForm())
@@ -296,12 +307,13 @@ const amountModeOptions = [
 ]
 const categoryItems = categoryChoices(CATEGORY_KEYS)
 const defaultCategoryByKind: Record<RecurringKind, string> = {
-  SALARY: 'Salary', RENT: 'Rent', BILL: 'Bills', SUBSCRIPTION: 'Bills', INSTALLMENT: 'Installments', OTHER: 'Other',
+  SALARY: 'Salary', EXTRA: 'Freelance', RENT: 'Rent', BILL: 'Bills', SUBSCRIPTION: 'Bills', INSTALLMENT: 'Installments', OTHER: 'Other',
 }
 const defaultCategory = computed(() => `Varsayılan: ${categoryLabel(defaultCategoryByKind[form.value.kind])}`)
 
 const namePlaceholder = computed(() => ({
   SALARY: 'ör. Maaş, Burs',
+  EXTRA: 'ör. Serbest iş, Kira geliri, Prim',
   RENT: 'ör. Ev kirası',
   BILL: 'ör. Elektrik, İnternet',
   SUBSCRIPTION: 'ör. Netflix, Spotify, Spor salonu',
@@ -311,6 +323,7 @@ const namePlaceholder = computed(() => ({
 
 const dateLabel = computed(() => ({
   SALARY: 'Sonraki maaş günü',
+  EXTRA: 'Sonraki gelir tarihi',
   INSTALLMENT: 'İlk taksit tarihi',
 }[form.value.kind as string] || 'Sonraki ödeme tarihi'))
 
@@ -350,6 +363,7 @@ const openEditModal = (sub: any) => {
     totalInstallments: sub.totalInstallments,
     dueDate: new Date(sub.dueDate),
     category: sub.category,
+    bank: sub.bank || '',
     autoPay: sub.autoPay,
   }
   showModal.value = true
@@ -381,6 +395,7 @@ const handleSave = async () => {
     kind: f.kind,
     transactionType: f.transactionType,
     category: f.category?.trim() || '',
+    bank: f.bank.trim(),
     dueDate: f.dueDate,
     totalInstallments: f.totalInstallments,
     autoPay: f.autoPay,

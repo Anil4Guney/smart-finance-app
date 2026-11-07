@@ -4,10 +4,11 @@ import { useAuth } from '~/composables/useAuth'
 
 // Recurring monthly income/expenses (salary, rent, bills, subscriptions, installments).
 // Stored by the backend at /api/subscriptions/ (the name is kept for compatibility).
-export type RecurringKind = 'SALARY' | 'RENT' | 'BILL' | 'SUBSCRIPTION' | 'INSTALLMENT' | 'OTHER'
+export type RecurringKind = 'SALARY' | 'EXTRA' | 'RENT' | 'BILL' | 'SUBSCRIPTION' | 'INSTALLMENT' | 'OTHER'
 
 export const RECURRING_KINDS: Record<RecurringKind, { label: string; icon: string; colorClass: string; type: 'INCOME' | 'EXPENSE' | null }> = {
   SALARY: { label: 'Maaş', icon: 'pi-wallet', colorClass: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400', type: 'INCOME' },
+  EXTRA: { label: 'Ek gelir', icon: 'pi-plus-circle', colorClass: 'bg-teal-100 text-teal-600 dark:bg-teal-900/30 dark:text-teal-400', type: 'INCOME' },
   RENT: { label: 'Kira', icon: 'pi-home', colorClass: 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400', type: 'EXPENSE' },
   BILL: { label: 'Fatura', icon: 'pi-bolt', colorClass: 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400', type: 'EXPENSE' },
   SUBSCRIPTION: { label: 'Abonelik', icon: 'pi-play-circle', colorClass: 'bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400', type: 'EXPENSE' },
@@ -22,6 +23,7 @@ export interface RecurringInput {
   kind: RecurringKind
   transactionType: 'INCOME' | 'EXPENSE'
   category?: string
+  bank?: string
   dueDate: Date
   totalInstallments?: number | null
   totalPrice?: number | null // USD; set when the user entered the total instead of the monthly amount
@@ -38,6 +40,7 @@ const fromApi = (sub: any) => {
     kind,
     transactionType: sub.transaction_type as 'INCOME' | 'EXPENSE',
     category: sub.category || '',
+    bank: (sub.bank || '') as string,
     effectiveCategory: sub.effective_category,
     dueDate: fromApiDate(sub.due_date),
     totalInstallments: sub.total_installments as number | null,
@@ -58,6 +61,7 @@ const toApi = (sub: RecurringInput) => ({
   kind: sub.kind,
   transaction_type: sub.transactionType,
   category: sub.category || '',
+  bank: (sub.bank || '').trim(),
   due_date: toApiDate(sub.dueDate),
   total_installments: sub.kind === 'INSTALLMENT' ? sub.totalInstallments : null,
   total_price: sub.kind === 'INSTALLMENT' ? (sub.totalPrice ?? null) : null,

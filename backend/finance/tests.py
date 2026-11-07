@@ -254,6 +254,30 @@ class RecurringApiValidationTests(ApiTestCase):
         self.assertEqual(res.data['transaction_type'], 'INCOME')
         self.assertEqual(res.data['effective_category'], 'Salary')
 
+    def test_extra_income_is_income_and_bank_is_kept(self):
+        res = self.client.post('/api/subscriptions/', {
+            'name': 'Freelance iş', 'amount': '300', 'due_date': '2099-01-01', 'kind': 'EXTRA',
+            'transaction_type': 'EXPENSE', 'bank': 'Garanti',
+        }, format='json')
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(res.data['transaction_type'], 'INCOME')
+        self.assertEqual(res.data['effective_category'], 'Freelance')
+        self.assertEqual(res.data['bank'], 'Garanti')
+
+    def test_bank_is_copied_to_generated_transactions(self):
+        user = User.objects.get(username=self.user.username)
+        make_subscription(user, date(2026, 3, 10), kind='INSTALLMENT', total_installments=2, bank='Akbank')
+        bill_due_subscriptions(today=date(2026, 4, 30))
+        self.assertEqual(set(Transaction.objects.values_list('bank', flat=True)), {'Akbank'})
+
+    def test_bank_name_too_long_is_rejected(self):
+        res = self.client.post('/api/transactions/', {
+            'title': 'x', 'amount': '5', 'transaction_type': 'EXPENSE', 'category': 'Food',
+            'date': '2026-10-01', 'bank': 'B' * 61,
+        }, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('bank', res.data)
+
     def test_installment_plan_returns_remaining(self):
         res = self.client.post('/api/subscriptions/', {
             'name': 'Phone', 'amount': '2000', 'due_date': '2099-01-10', 'kind': 'INSTALLMENT',

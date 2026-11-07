@@ -35,6 +35,7 @@ class TransactionSerializer(serializers.ModelSerializer):
             'date',
             'category',
             'description',
+            'bank',
         ]
     
     def validate_amount(self, value):
@@ -108,6 +109,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
             'kind',
             'category',
             'effective_category',
+            'bank',
             'due_date',
             'total_installments',
             'installments_paid',
@@ -150,7 +152,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
         else:
             attrs['total_installments'] = None
             attrs['total_price'] = None
-        if kind == Subscription.Kind.SALARY:
+        if kind in (Subscription.Kind.SALARY, Subscription.Kind.EXTRA):
             attrs['transaction_type'] = Transaction.TransactionType.INCOME
         elif kind in (Subscription.Kind.RENT, Subscription.Kind.BILL,
                       Subscription.Kind.SUBSCRIPTION, Subscription.Kind.INSTALLMENT):
