@@ -1,3 +1,4 @@
+from django.http import JsonResponse
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
@@ -12,6 +13,11 @@ from .views import (
     scan_receipt
 )
 
+def health(request):
+    """Cheap liveness check for uptime monitors (no database, no auth)."""
+    return JsonResponse({"status": "ok"})
+
+
 # Router, otomatik olarak GET, POST, PUT, DELETE yollarını (endpoint) oluşturur
 router = DefaultRouter()
 router.register(r'transactions', TransactionViewSet, basename='transaction')
@@ -20,6 +26,7 @@ router.register(r'budgets', CategoryBudgetViewSet, basename='budget') # Bütçel
 router.register(r'subscriptions', SubscriptionViewSet, basename='subscription') # Abonelikler eklendi
 
 urlpatterns = [
+    path("health/", health, name="health"),
     # Router'ın oluşturduğu tüm otomatik yolları ana URL'e dahil et
     path('', include(router.urls)),
     

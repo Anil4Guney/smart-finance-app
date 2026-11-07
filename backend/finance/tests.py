@@ -827,3 +827,11 @@ class MonthBoundaryTests(TestCase):
         self.assertLess(time.monotonic() - started, 5)
         # only the bill of the month the plan was added in; nothing from the 26 years before
         self.assertEqual(list(Transaction.objects.values_list('date', flat=True)), [date(2026, 10, 1)])
+
+
+class HealthCheckTests(TestCase):
+    def test_health_is_public_and_cheap(self):
+        with self.assertNumQueries(0):
+            res = self.client.get('/api/health/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {'status': 'ok'})
