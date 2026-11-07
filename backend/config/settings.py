@@ -165,6 +165,10 @@ REST_FRAMEWORK = {
         'receipt_scan': os.environ.get('RECEIPT_SCAN_RATE', '20/hour'),
         # Failed-or-not login attempts per username (slows password guessing)
         'login': os.environ.get('LOGIN_RATE', '20/hour'),
+        # Reset mails: per address, in total (protects the mail quota), and confirmation attempts per account
+        'password_reset': os.environ.get('RESET_RATE', '3/hour'),
+        'password_reset_all': os.environ.get('RESET_ALL_RATE', '60/hour'),
+        'password_reset_confirm': os.environ.get('RESET_CONFIRM_RATE', '20/hour'),
     },
 }
 
@@ -237,3 +241,23 @@ LOGGING = {
         'django.security': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
     },
 }
+
+# --- E-mail (password reset) ---
+# Set EMAIL_HOST (plus EMAIL_HOST_USER / EMAIL_HOST_PASSWORD) to send real mail through any SMTP service.
+# Without it, mail is printed to the console in development and password reset stays switched off in production.
+FRONTEND_URL = os.environ.get(
+    'FRONTEND_URL',
+    'http://localhost:3000' if DEBUG else 'https://smart-finance-app-kohl.vercel.app',
+).rstrip('/')
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+if EMAIL_HOST:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+    EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', default=True)
+    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+    EMAIL_TIMEOUT = 15
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'SmartFinance <noreply@smartfinance.local>')
+PASSWORD_RESET_ENABLED = bool(EMAIL_HOST) or DEBUG

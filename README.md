@@ -15,6 +15,7 @@ Türkçe arayüz, telefona kurulabilir (PWA), yapay zekâ asistanı ve fiş okum
 - **Para akışı grafiği:** gelir kaynaklarından kategori ya da bankaya giden harcamalara aylık akış diyagramı
 - **Banka / kart alanı:** işlem, taksit ve tekrarlayanlara banka yazılır; bankaya göre harcama ve taksit özeti
 - **Ek gelir:** maaşın yanında düzenli ek gelir (serbest iş, kira geliri...) eklenir
+- **Şifre sıfırlama:** e-postayla bağlantı gönderilir, şifre değişince tüm cihazlardaki oturumlar kapanır
 - **Bütçe limitleri, birikim hedefleri, CSV dışa aktarma, hesabı silme**
 - **PWA:** ana ekrana eklenir, çevrimdışı açılır (yalnızca uygulama kabuğu; veriler cihazda saklanmaz)
 
@@ -85,7 +86,7 @@ Hepsi `backend/.env.example` dosyasında açıklanmıştır. Üretimde **şunlar
 
 `backend/tools/security_probe.py` canlı sunucuya benzer şekilde (yerelde) başlattığın arka yüze saldırgan gibi 72 deneme yapar
 (sahte token, başka kullanıcının verisi, CORS, enjeksiyon, büyük dosya, şifre tahmini...). Her yayından önce çalıştır; kullanımı dosyanın başında yazar.
-`cd backend && python manage.py test finance` ise 84 birim testini çalıştırır.
+`cd backend && python manage.py test finance` ise 92 birim testini çalıştırır.
 
 ## Güvenlik özeti
 
@@ -97,3 +98,16 @@ Hepsi `backend/.env.example` dosyasında açıklanmıştır. Üretimde **şunlar
 - HTTPS zorunlu (HSTS), CORS yalnızca kendi ön yüz adresine açık
 - Ön yüzde güvenlik başlıkları (CSP, X-Frame-Options, nosniff, Permissions-Policy)
 - Gizli anahtarlar yalnızca ortam değişkenlerinde; `.env` dosyaları git'e girmez
+
+## Şifre sıfırlama için e-posta ayarı
+
+Şifremi unuttum özelliği e-posta gönderir. Üretimde şu ortam değişkenleri **girilmezse özellik kapalı kalır** (kullanıcıya "şu an kullanılamıyor" denir):
+
+| Değişken | Açıklama |
+|---|---|
+| `EMAIL_HOST` | SMTP sunucusu, örn. `smtp-relay.brevo.com` |
+| `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | SMTP kullanıcı adı ve anahtarı |
+| `DEFAULT_FROM_EMAIL` | Gönderen, örn. `SmartFinance <adresin@alanadin.com>` |
+| `FRONTEND_URL` | İsteğe bağlı; sıfırlama bağlantısındaki ön yüz adresi (varsayılan Vercel adresi) |
+
+Yerelde (`DJANGO_DEBUG=True`) e-posta gönderilmez, sunucu penceresine yazdırılır.

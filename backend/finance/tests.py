@@ -604,8 +604,9 @@ class AuthSecurityTests(TestCase):
 
         self.assertLessEqual(settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME'].total_seconds(), 60 * 60)
 
-    def test_email_based_flows_are_closed(self):
-        for path in ('reset_password', 'resend_activation', 'reset_username'):
+    def test_other_email_based_flows_are_closed(self):
+        # Password reset has its own safe endpoint (see PasswordResetTests); the rest stay closed
+        for path in ('resend_activation', 'reset_username'):
             res = self.client.post(f'/auth/users/{path}/', {'email': 'a@b.com'}, format='json')
             self.assertIn(res.status_code, (401, 403), path)
 
@@ -835,3 +836,96 @@ class HealthCheckTests(TestCase):
             res = self.client.get('/api/health/')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {'status': 'ok'})
+
+
+class PasswordResetTests(TestCase):
+    def setUp(self):
+        from django.core import mail
+        from rest_framework_simplejwt.tokens import RefreshToken
+        cache.clear()
+        mail.outbox = []
+        self.mail = mail
+        self.user = User.objects.create_user('ali', email='ali@example.com', password='Eski-Sifre-4821')
+        self.client = APIClient()
+        self.refresh = str(RefreshToken.for_user(self.user))
+        # Send synchronously so the test can read the mail
+        patcher = __import__('unittest.mock', fromlist=['patch']).patch(
+            'finance.auth_views.run_in_background', lambda func, *args: func(*args))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _link_parts(self):
+        import re
+        body = self.mail.outbox[0].body
+        uid, token = re.search(r'/reset-password/([^/\s]+)/([^/\s]+)', body).groups()
+        return uid, token
+
+    def test_full_reset_flow_changes_password_and_signs_out_devices(self):
+        res = self.client.post('/auth/users/reset_password/', {'email': 'ALI@example.com'}, format='json')
+        self.assertEqual(res.status_code, 204)
+        self.assertEqual(len(self.mail.outbox), 1)
+        self.assertEqual(self.mail.outbox[0].to, ['ali@example.com'])
+        uid, token = self._link_parts()
+        # the HTML version must carry the same link (not another app's template)
+        html = self.mail.outbox[0].alternatives[0][0]
+        self.assertIn(f'/reset-password/{uid}/{token}', html)
+
+        res = self.client.post('/auth/users/reset_password_confirm/',
+                               {'uid': uid, 'token': token, 'new_password': 'Yeni-Guclu-Sifre-77'}, format='json')
+        self.assertEqual(res.status_code, 204)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('Yeni-Guclu-Sifre-77'))
+        # old refresh token no longer works
+        res = self.client.post('/auth/jwt/refresh/', {'refresh': self.refresh}, format='json')
+        self.assertEqual(res.status_code, 401)
+        # the link works only once
+        res = self.client.post('/auth/users/reset_password_confirm/',
+                               {'uid': uid, 'token': token, 'new_password': 'Baska-Sifre-9012'}, format='json')
+        self.assertEqual(res.status_code, 400)
+
+    def test_unknown_email_looks_the_same_and_sends_nothing(self):
+        res = self.client.post('/auth/users/reset_password/', {'email': 'nobody@example.com'}, format='json')
+        self.assertEqual(res.status_code, 204)
+        self.assertEqual(len(self.mail.outbox), 0)
+
+    def test_weak_password_and_bad_token_are_rejected(self):
+        self.client.post('/auth/users/reset_password/', {'email': 'ali@example.com'}, format='json')
+        uid, token = self._link_parts()
+        res = self.client.post('/auth/users/reset_password_confirm/',
+                               {'uid': uid, 'token': token, 'new_password': '12345678'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('new_password', res.data)
+        for bad in ({'uid': uid, 'token': 'abc-def'}, {'uid': 'zzz', 'token': token}, {'uid': '', 'token': ''}):
+            res = self.client.post('/auth/users/reset_password_confirm/',
+                                   {**bad, 'new_password': 'Yeni-Guclu-Sifre-77'}, format='json')
+            self.assertEqual(res.status_code, 400)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('Eski-Sifre-4821'))
+
+    def test_reset_mails_are_rate_limited_per_address(self):
+        codes = [self.client.post('/auth/users/reset_password/', {'email': 'ali@example.com'}, format='json').status_code
+                 for _ in range(5)]
+        self.assertEqual(codes, [204, 204, 204, 429, 429])
+        self.assertEqual(len(self.mail.outbox), 3)
+
+    def test_disabled_without_mail_setup(self):
+        from django.test import override_settings
+        with override_settings(PASSWORD_RESET_ENABLED=False):
+            res = self.client.post('/auth/users/reset_password/', {'email': 'ali@example.com'}, format='json')
+        self.assertEqual(res.status_code, 503)
+        self.assertEqual(len(self.mail.outbox), 0)
+
+    def test_duplicate_emails_do_not_crash(self):
+        User.objects.create_user('veli', email='ali@example.com', password='Baska-Sifre-4821')
+        res = self.client.post('/auth/users/reset_password/', {'email': 'ali@example.com'}, format='json')
+        self.assertEqual(res.status_code, 204)
+        self.assertEqual(len(self.mail.outbox), 2)
+
+    def test_registration_requires_unique_email(self):
+        body = {'username': 'yeni', 'password': 'Yeni-Guclu-Sifre-77'}
+        self.assertEqual(self.client.post('/auth/users/', body, format='json').status_code, 400)  # no email
+        res = self.client.post('/auth/users/', {**body, 'email': 'ALI@example.com'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('email', res.data)
+        res = self.client.post('/auth/users/', {**body, 'email': 'yeni@example.com'}, format='json')
+        self.assertEqual(res.status_code, 201)

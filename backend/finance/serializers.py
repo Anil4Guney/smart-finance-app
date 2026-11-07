@@ -13,6 +13,14 @@ class CustomUserCreateSerializer(BaseUserCreateSerializer):
     class Meta(BaseUserCreateSerializer.Meta):
         model = User
         fields = ('id', 'username', 'email', 'password', 'first_name', 'last_name')
+        extra_kwargs = {'email': {'required': True, 'allow_blank': False}}
+
+    def validate_email(self, value):
+        # Password reset is sent to this address, so it must exist and belong to one account
+        value = value.strip()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError('Bu e-posta adresiyle zaten bir hesap var.')
+        return value
 
 # 2. Profil güncellerken ve veri çekerken Ad ve Soyadı vermesi için
 class CustomUserSerializer(BaseUserSerializer):

@@ -3,10 +3,10 @@ export default defineNuxtPlugin(() => {
   const router = useRouter()
 
   // Pages anyone may open without an account
-  const publicPages = ['/privacy']
+  const publicPages = ['/privacy', '/forgot-password']
 
   router.beforeEach((to, from, next) => {
-    if (publicPages.includes(to.path)) return next()
+    if (publicPages.includes(to.path) || to.path.startsWith('/reset-password')) return next()
 
     if (to.path === '/login' || to.path === '/register') {
       if (isAuthenticated.value) {

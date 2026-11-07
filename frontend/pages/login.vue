@@ -57,6 +57,9 @@
             </button>
           </div>
           <div v-if="error" class="mt-4 text-red-600 text-sm font-medium">{{ error }}</div>
+          <p class="mt-4 text-right text-sm">
+            <NuxtLink to="/forgot-password" class="auth-link">Şifreni mi unuttun?</NuxtLink>
+          </p>
           <p v-if="slow" class="mt-4 text-sm text-amber-700 dark:text-amber-300" role="status">
             <i class="pi pi-spin pi-spinner mr-1"></i>Sunucu uyanıyor, ilk giriş 1 dakikayı bulabilir. Lütfen bekle.
           </p>
